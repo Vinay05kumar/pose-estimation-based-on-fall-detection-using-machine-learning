@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Auth — Login & Register</title>
+  <style>
+    /* Root theme variables (dynamic) */
+    :root{
+      --bg: #0f1724;
+      --card: linear-gradient(135deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+      --accent: #4ea1ff;
+      --accent-2: #7c5cff;
+      --muted: #9fb0d6;
+      --text: #e6eef9;
+      --glass: rgba(255,255,255,0.03);
+      --success: #2ecc71;
+      --danger: #ff5c5c;
+      --shadow: 0 10px 30px rgba(2,6,23,0.6);
+      --radius: 14px;
+    }
+
+    /* Reset */
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{
+      font-family: Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;
+      background: radial-gradient(1000px 400px at 10% 10%, rgba(124,92,255,0.12), transparent),
+                  radial-gradient(800px 300px at 90% 90%, rgba(78,161,255,0.08), transparent),
+                  var(--bg);
+      color:var(--text);
+      -webkit-font-smoothing:antialiased;
+      display:flex;align-items:center;justify-content:center;padding:32px;
+    }
+
+    /* Container */
+    .auth-wrap{
+      width:100%;max-width:980px;display:grid;grid-template-columns:1fr 420px;gap:28px;
+      /* stretch both panels so they share the same height and align properly */
+      align-items:stretch;align-content:start;
+    }
+
+    /* Illustration / marketing card */
+    .side{
+      /* keep visual styling but allow it to stretch to match the right card */
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:var(--radius);padding:36px;box-shadow:var(--shadow);position:relative;overflow:hidden;
+      min-height:420px;display:flex;flex-direction:column;justify-content:center;gap:18px;height:100%;
+    }
+    .side h1{font-size:28px;letter-spacing:-0.02em}
+    .side p{color:var(--muted);line-height:1.5}
+    .blob{position:absolute;border-radius:50%;filter:blur(60px);opacity:0.22}
+    .blob.one{width:380px;height:380px;right:-120px;top:-80px;background:linear-gradient(45deg,var(--accent),var(--accent-2))}
+    .blob.two{width:220px;height:220px;left:-80px;bottom:-40px;background:linear-gradient(45deg,var(--accent-2),var(--accent))}
+
+    /* Card */
+    .card{
+      background:var(--card);backdrop-filter: blur(6px);border-radius:16px;padding:28px;box-shadow:var(--shadow);
+      /* make the right-hand card match the left and center its contents */
+      min-height:420px;height:100%;display:flex;flex-direction:column;justify-content:center;
+    }
+
+    /* Ensure the header (tabs + theme) stays on top and vertically centered */
+    .card > div:first-child{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;position:relative;z-index:2}
+
+    /* Tabs */
+    .tabs{display:flex;gap:8px;margin-bottom:18px;align-items:center}
+    .tab{flex:1;padding:10px 14px;border-radius:12px;text-align:center;cursor:pointer;user-select:none;border:1px solid transparent}
+    .tab.active{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#041025;font-weight:600;box-shadow:0 6px 18px rgba(78,161,255,0.12)}
+
+    /* Forms */
+    form{display:grid;gap:14px}
+    .field{position:relative}
+    label{position:absolute;left:14px;top:12px;font-size:13px;color:var(--muted);transition:all .18s ease}
+    input{width:100%;padding:16px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:var(--text);outline:none;font-size:15px}
+    input:focus{border-color:rgba(78,161,255,0.18);box-shadow:0 6px 22px rgba(78,161,255,0.06)}
+    input.not-empty + label, input:focus + label{transform:translateY(-46%) scale(.92);background:transparent;padding:0 6px}
+
+    .row{display:flex;gap:12px}
+    .small{flex:1}
+
+    .actions{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+    .btn{padding:12px 16px;border-radius:12px;border:0;cursor:pointer;font-weight:600}
+    .btn.primary{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#041025}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+
+    .muted{color:var(--muted);font-size:13px}
+    .link{color:var(--accent);text-decoration:none;cursor:pointer}
+
+    /* helpers */
+    .pw-toggle{position:absolute;right:12px;top:12px;font-size:13px;background:transparent;border:0;color:var(--muted);cursor:pointer}
+
+    /* password strength */
+    .pw-meter{height:8px;border-radius:8px;overflow:hidden;background:rgba(255,255,255,0.03)}
+    .pw-meter > i{display:block;height:100%;width:0%;transition:width .25s ease}
+
+    .error{color:var(--danger);font-size:13px}
+    .success{color:var(--success);font-size:13px}
+
+    /* small screens */
+    @media (max-width:900px){
+      .auth-wrap{grid-template-columns:1fr;max-width:520px}
+      .side{order:2}
+      .card, .side {min-height:0;height:auto;justify-content:flex-start}
+    }
+  </style>
+</head>
+<body>
+
+  <div class="auth-wrap">
+    <div class="side card">
+      <div class="blob one" aria-hidden></div>
+      <div class="blob two" aria-hidden></div>
+	  <img src="https://img.freepik.com/premium-vector/yoga-pose-logo-sunset-outline-silhouette_227744-175.jpg">
+      <h1>Welcome back!</h1>
+      <p>Sign in to continue to your dashboard, manage projects, and collaborate with your team. If you don't have an account, register — it's quick and free.</p>
+      <ul style="margin-top:12px;color:var(--muted);line-height:1.8">
+        <li>Fast sign in</li>
+        <li>Secure authentication</li>
+        <li>Responsive, dynamic UI</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+        <div>
+          <div class="tabs" role="tablist">
+            <div class="tab active" data-target="login">Login</div>
+            <div class="tab" data-target="register">Register</div>
+          </div>
+          <div style="color:var(--muted);font-size:13px">Secure and elegant authentication forms</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button id="themeBtn" class="btn ghost" title="Toggle theme">Toggle Theme</button>
+        </div>
+      </div>
+
+      <!-- LOGIN -->
+      <div id="login" action="/login" class="form-view" method="post">
+        <form id="loginForm" novalidate>
+          <div class="field">
+            <input id="loginEmail" type="text" name="username" required autocomplete="username">
+            <label for="loginEmail">Username</label>
+          </div>
+
+          <div class="field" style="position:relative">
+            <input id="loginPw" type="password" name="password" required autocomplete="current-password">
+            <label for="loginPw">Password</label>
+            <button type="button" class="pw-toggle" data-target="#loginPw">Show</button>
+          </div>
+
+
+          <div style="display:flex;gap:10px;margin-top:8px">
+            <button class="btn primary" type="submit">Sign in</button>
+            <button type="button" class="btn ghost" id="toRegister">Create account</button>
+          </div>
+
+          <div id="loginMsg" style="margin-top:8px"></div>
+        </form>
+      </div>
+
+      <!-- REGISTER -->
+      <div id="register" action="/register" class="form-view" style="display:none">
+        <form id="registerForm" novalidate>
+          <div class="row">
+            
+			
+            <div class="field small">
+              <input id="ruser" name="username" type="text" required>
+              <label for="ruser">Username</label>
+            </div>
+          </div>
+
+          <div class="field">
+            <input id="remail" type="email" required>
+            <label for="remail">Email</label>
+          </div>
+
+          <div class="field" style="position:relative">
+            <input id="rpw" type="password" required>
+            <label for="rpw">Password</label>
+            <button type="button" class="pw-toggle" data-target="#rpw">Show</button>
+          </div>
+
+          <div class="field">
+            <div class="pw-meter"><i id="pwBar"></i></div>
+            <div style="display:flex;justify-content:space-between;margin-top:6px">
+              <span class="muted" id="pwHint">Use 8+ characters</span>
+              <span id="pwLabel" class="muted"></span>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:10px;margin-top:8px">
+            <button class="btn primary" type="submit">Create account</button>
+            <button type="button" class="btn ghost" id="toLogin">Back to login</button>
+          </div>
+
+          <div id="registerMsg" style="margin-top:8px"></div>
+        </form>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // Utilities
+    const tabs = document.querySelectorAll('.tab');
+    const views = document.querySelectorAll('.form-view');
+    const setActive = (name)=>{
+      tabs.forEach(t=>t.classList.toggle('active', t.dataset.target===name));
+      views.forEach(v=>v.style.display = v.id===name? 'block' : 'none');
+    };
+    tabs.forEach(t=>t.addEventListener('click', ()=> setActive(t.dataset.target)));
+
+    document.getElementById('toRegister').addEventListener('click', ()=> setActive('register'));
+    document.getElementById('toLogin').addEventListener('click', ()=> setActive('login'));
+
+    // Floating label helper
+    document.querySelectorAll('input').forEach(inp=>{
+      const check = ()=> inp.classList.toggle('not-empty', !!inp.value);
+      inp.addEventListener('input', check);
+      inp.addEventListener('blur', check);
+      check();
+    });
+
+    // Password toggles
+    document.querySelectorAll('.pw-toggle').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const target = document.querySelector(btn.dataset.target);
+        if(!target) return;
+        if(target.type==='password'){target.type='text'; btn.textContent='Hide'}
+        else{target.type='password'; btn.textContent='Show'}
+      })
+    });
+
+    // Simple password strength meter
+    function strengthScore(pw){
+      let score=0;
+      if(pw.length>=8) score+=1;
+      if(/[A-Z]/.test(pw)) score+=1;
+      if(/[0-9]/.test(pw)) score+=1;
+      if(/[^A-Za-z0-9]/.test(pw)) score+=1;
+      return score; // 0..4
+    }
+    const pw = document.getElementById('rpw');
+    const pwBar = document.getElementById('pwBar');
+    const pwLabel = document.getElementById('pwLabel');
+    pw && pw.addEventListener('input', ()=>{
+      const score = strengthScore(pw.value);
+      const pct = (score/4)*100;
+      pwBar.style.width = pct + '%';
+      // color the bar (via inline gradient width)
+      if(score<=1){ pwBar.style.background = 'linear-gradient(90deg, var(--danger), var(--danger))'; pwLabel.textContent='Weak'}
+      else if(score==2){ pwBar.style.background = 'linear-gradient(90deg, #ffb86b, #ffb86b)'; pwLabel.textContent='Okay'}
+      else if(score==3){ pwBar.style.background = 'linear-gradient(90deg, #f0e130, #f0e130)'; pwLabel.textContent='Good'}
+      else { pwBar.style.background = 'linear-gradient(90deg, var(--success), var(--success))'; pwLabel.textContent='Strong'}
+    });
+
+    // Basic client-side validation + fake submit handling
+    const loginForm = document.getElementById('loginForm');
+    const registerForm = document.getElementById('registerForm');
+
+    loginForm.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const email = document.getElementById('loginEmail');
+      const pw = document.getElementById('loginPw');
+      const msg = document.getElementById('loginMsg');
+      msg.textContent='';
+      if(!email.value || !pw.value){ msg.innerHTML = '<div class="error">Please fill in both fields.</div>'; return }
+      // Simulate success
+      msg.innerHTML = '<div class="success">Signed in successfully — (this is a demo).</div>';
+      setTimeout(()=> msg.innerHTML='', 3000);
+    });
+
+    registerForm.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const name = document.getElementById('fname');
+      const user = document.getElementById('ruser');
+      const email = document.getElementById('remail');
+      const password = document.getElementById('rpw');
+      const msg = document.getElementById('registerMsg');
+      msg.textContent='';
+      if(!name.value || !user.value || !email.value || !password.value){ msg.innerHTML='<div class="error">Please complete all fields.</div>'; return }
+      if(password.value.length < 8){ msg.innerHTML='<div class="error">Password must be at least 8 characters.</div>'; return }
+      // Simulate success
+      msg.innerHTML = '<div class="success">Account created — (demo). You can now sign in.</div>';
+      setTimeout(()=>{ setActive('login'); document.getElementById('loginEmail').value = email.value; document.getElementById('loginPw').value = ''; msg.innerHTML=''; }, 1200);
+    });
+
+    // Theme toggle (light/dark accent swap)
+    const themeBtn = document.getElementById('themeBtn');
+    let light=false;
+    themeBtn.addEventListener('click', ()=>{
+      light = !light;
+      if(light){
+        document.documentElement.style.setProperty('--bg','#f5f7fb');
+        document.documentElement.style.setProperty('--text','#081426');
+        document.documentElement.style.setProperty('--card','linear-gradient(180deg, rgba(2,6,23,0.02), rgba(2,6,23,0.01))');
+        document.documentElement.style.setProperty('--muted','#273444');
+      } else {
+        document.documentElement.style.removeProperty('--bg');
+        document.documentElement.style.removeProperty('--text');
+        document.documentElement.style.removeProperty('--card');
+        document.documentElement.style.removeProperty('--muted');
+      }
+    });
+
+    // forgot placeholder
+    document.getElementById('forgot').addEventListener('click', ()=> alert('Password reset flow is not wired in this demo.'));
+  </script>
+</body>
+</html>
